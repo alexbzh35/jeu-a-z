@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Jeu A → Z ULTRA</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: "Segoe UI", sans-serif;
+    background: linear-gradient(135deg, #1f1c2c, #928dab);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+}
+
+.card {
+    background: rgba(255,255,255,0.1);
+    backdrop-filter: blur(15px);
+    padding: 30px;
+    border-radius: 20px;
+    text-align: center;
+    color: white;
+    width: 350px;
+    box-shadow: 0 0 30px rgba(0,0,0,0.3);
+    animation: fadeIn 1s ease;
+}
+
+@keyframes fadeIn {
+    from {opacity: 0; transform: translateY(20px);}
+    to {opacity: 1; transform: translateY(0);}
+}
+
+input {
+    padding: 10px;
+    border-radius: 10px;
+    border: none;
+    margin-top: 10px;
+    text-align: center;
+    font-size: 18px;
+}
+
+button {
+    margin: 5px;
+    padding: 10px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    background: #ffffff22;
+    color: white;
+    transition: 0.3s;
+}
+
+button:hover {
+    background: #ffffff44;
+    transform: scale(1.05);
+}
+
+#resultat {
+    font-size: 22px;
+    margin: 10px;
+    transition: 0.3s;
+}
+
+.blue { color: #4da6ff; }
+.red { color: #ff4d4d; }
+.green { color: #4dff88; animation: pop 0.5s ease; }
+.purple { color: #c77dff; }
+
+@keyframes pop {
+    0% { transform: scale(0.5); }
+    100% { transform: scale(1); }
+}
+</style>
+</head>
+
+<body>
+
+<div class="card">
+    <h1>🎮 Jeu A → Z</h1>
+
+    <p id="info"></p>
+
+    <input id="input" maxlength="10">
+    
+    <div>
+        <button onclick="verifier()">Valider</button>
+        <button onclick="nouvellePartie()">Reset</button>
+    </div>
+
+    <div>
+        <button onclick="changerMode()">🔤 Mode</button>
+        <button onclick="iaJouer()">🤖 IA</button>
+    </div>
+
+    <p id="resultat"></p>
+    <p id="indice"></p>
+    <p id="essais"></p>
+    <p id="score"></p>
+</div>
+
+<script>
+let secret, essais, modeMot=false, min="A", max="Z";
+const mots = ["PYTHON","ALGORITHME","VARIABLE","FONCTION"];
+
+function nouvellePartie() {
+    essais = 0;
+    min = "A"; max = "Z";
+
+    if(modeMot){
+        secret = mots[Math.floor(Math.random()*mots.length)];
+        info.innerText = "Devine le mot";
+    } else {
+        const lettres="ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        secret = lettres[Math.floor(Math.random()*26)];
+        info.innerText = "Devine une lettre";
+    }
+
+    resultat.innerText="";
+    indice.innerText="";
+    essaisTxt();
+    input.value="";
+}
+
+function essaisTxt(){
+    essaisElem.innerText="Essais : "+essais;
+}
+
+function verifier(){
+    let prop=input.value.toUpperCase();
+    if(!prop) return;
+
+    essais++;
+    essaisTxt();
+
+    resultat.className="";
+
+    if(prop===secret){
+        resultat.innerText="🎉 Gagné !";
+        resultat.classList.add("green");
+
+        let best=localStorage.getItem("score");
+        if(!best||essais<best) localStorage.setItem("score",essais);
+        afficherScore();
+
+    } else {
+        if(!modeMot){
+            if(prop<secret){
+                resultat.innerText="📈 Après";
+                resultat.classList.add("blue");
+                min = prop>min?prop:min;
+            } else {
+                resultat.innerText="📉 Avant";
+                resultat.classList.add("red");
+                max = prop<max?prop:max;
+            }
+            indice.innerText=min+" → "+max;
+        } else {
+            let res="";
+            for(let i=0;i<secret.length;i++){
+                res += (prop[i]===secret[i])?secret[i]:"_";
+            }
+            indice.innerText=res;
+        }
+    }
+
+    input.value="";
+}
+
+function afficherScore(){
+    let best=localStorage.getItem("score");
+    score.innerText="🏆 Record : "+(best||"-");
+}
+
+function changerMode(){
+    modeMot=!modeMot;
+    nouvellePartie();
+}
+
+function iaJouer(){
+    if(modeMot){
+        resultat.innerText="IA indisponible";
+        return;
+    }
+
+    let lettres="ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    let bas=0, haut=25, coups=0;
+
+    let interval=setInterval(()=>{
+        coups++;
+        let mid=Math.floor((bas+haut)/2);
+        let guess=lettres[mid];
+
+        resultat.innerText="🤖 IA teste : "+guess;
+        resultat.className="purple";
+
+        if(guess===secret){
+            resultat.innerText="🤖 Trouvé en "+coups+" coups !";
+            clearInterval(interval);
+        } else if(guess<secret){
+            bas=mid+1;
+        } else {
+            haut=mid-1;
+        }
+    },500);
+}
+
+nouvellePartie();
+afficherScore();
+</script>
+
+</body>
+</html>
